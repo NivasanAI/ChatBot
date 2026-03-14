@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Claude AI Chat</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:      #ffffff;
+  --surface: #f9f9f9;
+  --card:    #f0f0f0;
+  --border:  #e0e0e0;
+  --accent:  #10a37f;
+  --accent2: #0d8a6c;
+  --purple:  #7c3aed;
+  --red:     #e53e3e;
+  --orange:  #e67e22;
+  --green:   #10a37f;
+  --text:    #1a1a1a;
+  --text2:   #353535;
+  --muted:   #8e8ea0;
+  --font:    'Söhne', 'Inter', system-ui, sans-serif;
+}
+
+html, body { height: 100%; overflow: hidden; }
+body { background: var(--bg); color: var(--text); font-family: var(--font); font-size: 15px; display: flex; flex-direction: column; }
+
+/* ── API Key Screen ───────────────────────────────────────────────── */
+#apiScreen {
+  position: fixed; inset: 0; background: var(--bg);
+  display: flex; align-items: center; justify-content: center; z-index: 999;
+}
+.api-box {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 16px; padding: 40px; width: 420px; text-align: center;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.08);
+}
+.api-box h2 { font-size: 20px; color: var(--accent); margin-bottom: 8px; }
+.api-box p { font-size: 13px; color: var(--muted); margin-bottom: 24px; line-height: 1.6; }
+.api-input {
+  width: 100%; height: 44px; border: 1px solid var(--border); border-radius: 10px;
+  padding: 0 14px; font-size: 14px; font-family: var(--font);
+  margin-bottom: 12px; outline: none;
+}
+.api-input:focus { border-color: var(--accent); }
+.api-btn {
+  width: 100%; height: 44px; background: var(--accent); color: white;
+  border: none; border-radius: 10px; font-size: 15px; font-weight: 600;
+  font-family: var(--font); cursor: pointer;
+}
+.api-btn:hover { background: var(--accent2); }
+.api-note { font-size: 11px; color: var(--muted); margin-top: 12px; }
+.api-note a { color: var(--accent); }
+
+/* ── Header ───────────────────────────────────────────────────────── */
+header {
+  height: 56px; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; padding: 0 24px; gap: 12px;
+  background: var(--bg); flex-shrink: 0;
+}
+.logo { font-size: 22px; }
+.header-title { font-size: 17px; font-weight: 700; color: var(--accent); }
+.header-sub { font-size: 12px; color: var(--muted); }
+.header-right { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+.status { display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--muted); }
+.status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); transition: background 0.3s; }
+.change-key-btn {
+  font-size: 11px; color: var(--muted); background: none;
+  border: 1px solid var(--border); border-radius: 5px;
+  padding: 3px 8px; cursor: pointer; font-family: var(--font);
+}
+.change-key-btn:hover { color: var(--text); border-color: var(--muted); }
+
+/* ── Tabs ─────────────────────────────────────────────────────────── */
+.tabs-bar {
+  display: flex; gap: 2px; padding: 0 16px;
+  border-bottom: 1px solid var(--border); background: var(--surface); flex-shrink: 0;
+}
+.tab-btn {
+  padding: 11px 22px; font-size: 13px; font-weight: 600; font-family: var(--font);
+  color: var(--muted); border: none; background: transparent; cursor: pointer;
+  border-bottom: 3px solid transparent; transition: all 0.15s;
+}
+.tab-btn:hover { color: var(--text); }
+.tab-btn.active { color: var(--text); border-bottom-color: var(--accent); }
+
+/* ── Tab panels ───────────────────────────────────────────────────── */
+.tab-panel { display: none; flex: 1; flex-direction: column; overflow: hidden; }
+.tab-panel.active { display: flex; }
+
+/* ── Quick prompts ────────────────────────────────────────────────── */
+.quick-row { display: flex; gap: 6px; padding: 10px 16px 0; flex-wrap: wrap; }
+.quick-btn {
+  padding: 5px 12px; font-size: 12px; font-weight: 500; font-family: var(--font);
+  color: var(--muted); background: var(--card); border: 1px solid var(--border);
+  border-radius: 6px; cursor: pointer; transition: all 0.15s;
+}
+.quick-btn:hover { color: var(--accent); border-color: var(--accent); background: #f0faf6; }
+.quick-btn.purple:hover { color: var(--purple); border-color: var(--purple); background: #f5f0ff; }
+
+/* ── Chat area ────────────────────────────────────────────────────── */
+.chat-area { flex: 1; overflow-y: auto; padding: 16px 0; scroll-behavior: smooth; }
+.chat-inner { max-width: 720px; margin: 0 auto; padding: 0 16px; display: flex; flex-direction: column; gap: 4px; }
+
+/* ── Messages ─────────────────────────────────────────────────────── */
+.msg { display: flex; gap: 10px; padding: 10px 0; }
+.msg.user { flex-direction: row-reverse; }
+.bubble {
+  padding: 11px 15px; line-height: 1.7; font-size: 14px;
+  word-break: break-word; white-space: pre-wrap; max-width: 85%;
+}
+.msg.user .bubble {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 16px 16px 4px 16px;
+}
+.msg.assistant .bubble {
+  background: var(--bg); border-radius: 16px 16px 16px 4px;
+}
+.msg-avatar {
+  width: 32px; height: 32px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 15px; flex-shrink: 0; margin-top: 4px;
+}
+.msg.user .msg-avatar { background: #dbeafe; }
+.msg.assistant .msg-avatar { background: #d1fae5; }
+.msg-wrap { display: flex; flex-direction: column; }
+.msg.user .msg-wrap { align-items: flex-end; }
+.msg-name { font-size: 11px; font-weight: 600; margin-bottom: 3px; }
+.msg.user .msg-name { color: #3b82f6; }
+.msg.assistant .msg-name { color: var(--accent); }
+
+.cursor { display: inline-block; width: 2px; height: 15px; background: var(--accent); animation: blink 0.8s infinite; vertical-align: middle; margin-left: 1px; }
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+
+.sys-msg { font-size: 12px; color: var(--muted); font-style: italic; text-align: center; padding: 8px 0; }
+.err-msg { font-size: 13px; color: var(--red); text-align: center; padding: 8px 16px; background: #fff5f5; border-radius: 8px; margin: 6px 0; }
+
+/* ── Stream controls ──────────────────────────────────────────────── */
+.stream-controls { display: none; gap: 8px; padding: 4px 16px; max-width: 720px; margin: 0 auto; width: 100%; }
+.stream-controls.visible { display: flex; }
+.ctrl-btn {
+  padding: 4px 12px; font-size: 12px; font-weight: 600; font-family: var(--font);
+  border-radius: 6px; cursor: pointer; border: 1px solid var(--border);
+  background: var(--card); color: var(--muted); transition: all 0.15s;
+}
+.ctrl-btn.pause-active { background: var(--green); color: white; border-color: var(--green); }
+.ctrl-btn.stop-btn:hover { background: #fff5f5; color: var(--red); border-color: var(--red); }
+
+/* ── Image preview bar ────────────────────────────────────────────── */
+.preview-bar {
+  display: none; align-items: center; gap: 10px;
+  padding: 8px 12px; margin: 6px 16px 0;
+  max-width: 720px; margin-left: auto; margin-right: auto;
+  border-radius: 10px; font-size: 12px;
+}
+.preview-bar.visible { display: flex; }
+.preview-bar.img { background: #f0faf6; border: 1px solid #b2dfdb; }
+.preview-bar.gen { background: #f5f0ff; border: 1px solid #d6bcfa; }
+.preview-thumb { width: 38px; height: 38px; border-radius: 6px; object-fit: cover; border: 1px solid var(--border); }
+.preview-name { flex: 1; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.preview-bar.img .preview-name { color: var(--accent); }
+.preview-bar.gen .preview-name { color: var(--purple); }
+.preview-clear { background: none; border: none; cursor: pointer; color: var(--muted); font-size: 16px; }
+.preview-clear:hover { color: var(--red); }
+
+/* ── Input area ───────────────────────────────────────────────────── */
+.input-area { padding: 8px 16px 14px; border-top: 1px solid var(--border); background: var(--bg); flex-shrink: 0; }
+.input-row { max-width: 720px; margin: 0 auto; display: flex; gap: 7px; align-items: center; }
+.icon-btn {
+  width: 44px; height: 44px; border-radius: 10px; border: 1px solid var(--border);
+  background: var(--bg); cursor: pointer; font-size: 19px;
+  display: flex; align-items: center; justify-content: center; transition: all 0.15s; flex-shrink: 0;
+}
+.icon-btn:hover { border-color: var(--accent); background: #f0faf6; }
+.icon-btn.mic-rec { background: var(--red); border-color: #fc8181; }
+.icon-btn.mic-proc { background: var(--orange); border-color: #fbd38d; }
+.chat-input {
+  flex: 1; height: 44px; border: 1px solid var(--border); border-radius: 10px;
+  padding: 0 16px; font-size: 14px; font-family: var(--font);
+  color: var(--text); background: var(--bg); outline: none; transition: border-color 0.15s;
+}
+.chat-input:focus { border-color: var(--accent); }
+.send-btn {
+  height: 44px; padding: 0 20px; border-radius: 10px; border: none;
+  background: var(--accent); color: white; font-size: 14px; font-weight: 600;
+  font-family: var(--font); cursor: pointer; transition: background 0.15s; flex-shrink: 0;
+}
+.send-btn:hover { background: var(--accent2); }
+.send-btn:disabled { background: var(--border); color: var(--muted); cursor: not-allowed; }
+
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+@media (max-width: 600px) {
+  .header-sub { display: none; }
+  .chat-inner, .input-row { padding: 0 10px; }
+  .send-btn { padding: 0 12px; font-size: 13px; }
+}
+</style>
+</head>
+<body>
+
+<!-- ── API Key Screen ──────────────────────────────────────────────────── -->
+<div id="apiScreen">
+  <div class="api-box">
+    <div style="font-size:40px;margin-bottom:12px">🤖</div>
+    <h2>Claude AI Chat</h2>
+    <p>Enter your Anthropic API key to get started.<br/>Your key is stored only in your browser — never sent to any server.</p>
+    <input class="api-input" id="apiKeyInput" type="password" placeholder="sk-ant-api03-..."/>
+    <button class="api-btn" onclick="saveKey()">Start Chatting →</button>
+    <div class="api-note">
+      Get your free key at <a href="https://console.anthropic.com/settings/api-keys" target="_blank">console.anthropic.com</a>
+    </div>
+  </div>
+</div>
+
+<!-- ── Header ─────────────────────────────────────────────────────────── -->
+<header>
+  <div class="logo">🤖</div>
+  <div>
+    <div class="header-title">Claude AI Chat</div>
+    <div class="header-sub">Image Analysis · General Chat · Voice Input</div>
+  </div>
+  <div class="header-right">
+    <div class="status">
+      <div class="status-dot" id="statusDot"></div>
+      <span id="statusTxt">Ready</span>
+    </div>
+    <button class="change-key-btn" onclick="changeKey()">🔑 Change Key</button>
+  </div>
+</header>
+
+<!-- ── Tabs ────────────────────────────────────────────────────────────── -->
+<div class="tabs-bar">
+  <button class="tab-btn active" onclick="switchTab('img')">🖼️ Image Chat</button>
+  <button class="tab-btn"        onclick="switchTab('gen')">💬 General Chat</button>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════════════
+     IMAGE CHAT TAB
+═══════════════════════════════════════════════════════════════════════ -->
+<div class="tab-panel active" id="tab-img">
+  <div class="quick-row">
+    <button class="quick-btn" onclick="qi('Describe this image in detail')">🔍 Describe</button>
+    <button class="quick-btn" onclick="qi('Extract all text visible in this image')">📝 Extract Text</button>
+    <button class="quick-btn" onclick="qi('Describe the colours and visual style')">🎨 Colours</button>
+    <button class="quick-btn" onclick="qi('Identify and analyse all key elements')">📊 Analyse</button>
+  </div>
+  <div class="chat-area" id="chatImg">
+    <div class="chat-inner" id="innerImg">
+      <div class="sys-msg">📎 Attach an image then ask a question about it</div>
+    </div>
+  </div>
+  <div class="stream-controls" id="ctrlImg">
+    <button class="ctrl-btn" id="pauseBtnImg" onclick="togglePause('img')">⏸ Pause</button>
+    <button class="ctrl-btn stop-btn" onclick="stopStream('img')">⏹ Stop</button>
+  </div>
+  <div class="preview-bar img" id="previewImg">
+    <img class="preview-thumb" id="thumbImg" src="" alt="preview"/>
+    <span class="preview-name" id="nameImg"></span>
+    <button class="preview-clear" onclick="clearImg('img')">✕</button>
+  </div>
+  <div class="input-area">
+    <div class="input-row">
+      <button class="icon-btn" title="Attach image" onclick="document.getElementById('fileImg').click()">📎</button>
+      <input type="file" id="fileImg" accept="image/*" style="display:none" onchange="onFile('img',this)"/>
+      <input class="chat-input" id="inputImg" placeholder="Ask about the image… or hold 🎤 to speak"
+             onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();send('img')}"/>
+      <button class="icon-btn" id="micImg"
+              onmousedown="startVoice('img')" onmouseup="stopVoice()"
+              ontouchstart="startVoice('img')" ontouchend="stopVoice()">🎤</button>
+      <button class="send-btn" onclick="send('img')">Send</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════════════
+     GENERAL CHAT TAB
+═══════════════════════════════════════════════════════════════════════ -->
+<div class="tab-panel" id="tab-gen">
+  <div class="quick-row">
+    <button class="quick-btn purple" onclick="qg('Explain this simply: ')">💡 Explain</button>
+    <button class="quick-btn purple" onclick="qg('Write a short paragraph about: ')">✍️ Write</button>
+    <button class="quick-btn purple" onclick="qg('Calculate and explain: ')">🔢 Calculate</button>
+    <button class="quick-btn purple" onclick="qg('Translate to English: ')">🌐 Translate</button>
+  </div>
+  <div class="chat-area" id="chatGen">
+    <div class="chat-inner" id="innerGen">
+      <div class="sys-msg">Ask Claude anything, or attach an image with 📎</div>
+    </div>
+  </div>
+  <div class="stream-controls" id="ctrlGen">
+    <button class="ctrl-btn" id="pauseBtnGen" onclick="togglePause('gen')">⏸ Pause</button>
+    <button class="ctrl-btn stop-btn" onclick="stopStream('gen')">⏹ Stop</button>
+  </div>
+  <div class="preview-bar gen" id="previewGen">
+    <img class="preview-thumb" id="thumbGen" src="" alt="preview"/>
+    <span class="preview-name" id="nameGen"></span>
+    <button class="preview-clear" onclick="clearImg('gen')">✕</button>
+  </div>
+  <div class="input-area">
+    <div class="input-row">
+      <button class="icon-btn" title="Attach image" onclick="document.getElementById('fileGen').click()" style="font-size:19px">📎</button>
+      <input type="file" id="fileGen" accept="image/*" style="display:none" onchange="onFile('gen',this)"/>
+      <input class="chat-input" id="inputGen" placeholder="Ask Claude anything… or hold 🎤 to speak"
+             onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();send('gen')}"/>
+      <button class="icon-btn" id="micGen"
+              onmousedown="startVoice('gen')" onmouseup="stopVoice()"
+              ontouchstart="startVoice('gen')" ontouchend="stopVoice()">🎤</button>
+      <button class="send-btn" onclick="send('gen')" style="background:var(--purple)">Send</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── Constants ─────────────────────────────────────────────────────────────────
+const MODEL = "claude-haiku-4-5-20251001";
+const API_URL = "https://api.anthropic.com/v1/messages";
+
+// ── API Key management ────────────────────────────────────────────────────────
+let API_KEY = localStorage.getItem("claude_api_key") || "";
+
+function saveKey() {
+  const k = document.getElementById("apiKeyInput").value.trim();
+  if (!k.startsWith("sk-ant-")) { alert("Invalid key — must start with sk-ant-"); return; }
+  API_KEY = k;
+  localStorage.setItem("claude_api_key", k);
+  document.getElementById("apiScreen").style.display = "none";
+}
+
+function changeKey() {
+  document.getElementById("apiKeyInput").value = API_KEY;
+  document.getElementById("apiScreen").style.display = "flex";
+}
+
+// Show API screen if no key saved
+if (!API_KEY) {
+  document.getElementById("apiScreen").style.display = "flex";
+} else {
+  document.getElementById("apiScreen").style.display = "none";
+}
+
+// ── State ─────────────────────────────────────────────────────────────────────
+const S = {
+  img: { history:[], b64:null, mime:null, streaming:false, paused:false, stopped:false, abortCtrl:null },
+  gen: { history:[], b64:null, mime:null, streaming:false, paused:false, stopped:false, abortCtrl:null },
+};
+
+// ── Tab switch ────────────────────────────────────────────────────────────────
+function switchTab(t) {
+  document.querySelectorAll(".tab-btn").forEach((b,i)=>b.classList.toggle("active",["img","gen"][i]===t));
+  document.querySelectorAll(".tab-panel").forEach(p=>p.classList.remove("active"));
+  document.getElementById(`tab-${t}`).classList.add("active");
+}
+
+// ── Quick prompts ─────────────────────────────────────────────────────────────
+const qi = t => { document.getElementById("inputImg").value=t; document.getElementById("inputImg").focus(); };
+const qg = t => { document.getElementById("inputGen").value=t; document.getElementById("inputGen").focus(); };
+const C  = t => t.charAt(0).toUpperCase()+t.slice(1);
+
+// ── Image attach ──────────────────────────────────────────────────────────────
+function onFile(tab, input) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const dataUrl = ev.target.result;
+    S[tab].b64  = dataUrl.split(",")[1];
+    S[tab].mime = file.type;
+    document.getElementById(`thumb${C(tab)}`).src = dataUrl;
+    document.getElementById(`name${C(tab)}`).textContent = `📎 ${file.name}  ·  ${(file.size/1024).toFixed(1)} KB`;
+    document.getElementById(`preview${C(tab)}`).classList.add("visible");
+    setStatus("Image attached","green");
+    if (tab==="gen") switchTab("gen");
+  };
+  reader.readAsDataURL(file);
+}
+
+function clearImg(tab) {
+  S[tab].b64 = null; S[tab].mime = null;
+  document.getElementById(`preview${C(tab)}`).classList.remove("visible");
+  document.getElementById(`file${C(tab)}`).value = "";
+}
+
+// ── Send message ──────────────────────────────────────────────────────────────
+async function send(tab) {
+  if (!API_KEY) { changeKey(); return; }
+  const inp = document.getElementById(`input${C(tab)}`);
+  const q   = inp.value.trim();
+  if (!q || S[tab].streaming) return;
+  inp.value = "";
+  S[tab].streaming = true;
+  S[tab].paused    = false;
+  S[tab].stopped   = false;
+
+  // User message
+  const userContent = buildUserContent(tab, q);
+  S[tab].history.push({ role:"user", content: userContent });
+  addMsg(tab, "user", q);
+
+  // Clear gen image after first use
+  if (tab==="gen" && S[tab].b64) clearImg("gen");
+
+  // Assistant bubble
+  const msgEl  = addMsg(tab, "assistant", "");
+  const bubble = msgEl.querySelector(".bubble");
+  const cursor = Object.assign(document.createElement("span"), {className:"cursor"});
+  bubble.appendChild(cursor);
+
+  // Show controls
+  document.getElementById(`ctrl${C(tab)}`).classList.add("visible");
+  setStatus("Thinking…","orange");
+
+  // System prompt
+  const system = tab==="img"
+    ? "You are an expert image analysis assistant. Analyse images thoroughly and answer accurately and concisely."
+    : "You are a helpful, knowledgeable AI assistant. Answer clearly and concisely.";
+
+  let full = "";
+
+  try {
+    S[tab].abortCtrl = new AbortController();
+    const res = await fetch(API_URL, {
+      method: "POST",
+      signal: S[tab].abortCtrl.signal,
+      headers: {
+        "Content-Type":            "application/json",
+        "x-api-key":               API_KEY,
+        "anthropic-version":       "2023-06-01",
+        "anthropic-dangerous-direct-browser-access": "true",
+      },
+      body: JSON.stringify({
+        model: MODEL,
+        max_tokens: 2000,
+        stream: true,
+        system,
+        messages: S[tab].history,
+      }),
+    });
+
+    if (!res.ok) {
+      const err = await res.json();
+      throw new Error(err.error?.message || `HTTP ${res.status}`);
+    }
+
+    const reader  = res.body.getReader();
+    const decoder = new TextDecoder();
+    let   buf     = "";
+
+    while (true) {
+      if (S[tab].stopped) { reader.cancel(); break; }
+
+      // Pause
+      while (S[tab].paused && !S[tab].stopped) {
+        await sleep(80);
+      }
+      if (S[tab].stopped) { reader.cancel(); break; }
+
+      const {done, value} = await reader.read();
+      if (done) break;
+
+      buf += decoder.decode(value, {stream:true});
+      const lines = buf.split("\n");
+      buf = lines.pop();
+
+      for (const line of lines) {
+        if (!line.startsWith("data:")) continue;
+        const raw = line.slice(5).trim();
+        if (raw === "[DONE]" || raw === "") continue;
+        try {
+          const obj = JSON.parse(raw);
+          // SSE events from Anthropic streaming
+          if (obj.type === "content_block_delta" && obj.delta?.type === "text_delta") {
+            const text = obj.delta.text;
+            full += text;
+            for (const ch of text) {
+              if (S[tab].stopped) break;
+              while (S[tab].paused && !S[tab].stopped) await sleep(80);
+              cursor.remove();
+              bubble.appendChild(document.createTextNode(ch));
+              bubble.appendChild(cursor);
+              scrollBot(tab);
+              await sleep(15);
+            }
+          }
+        } catch {}
+      }
+    }
+
+  } catch (e) {
+    if (e.name !== "AbortError") {
+      cursor.remove();
+      showErr(tab, e.message);
+    }
+  } finally {
+    cursor.remove();
+    if (full) S[tab].history.push({role:"assistant", content:full});
+    S[tab].streaming = false;
+    S[tab].paused    = false;
+    S[tab].stopped   = false;
+    document.getElementById(`ctrl${C(tab)}`).classList.remove("visible");
+    resetPauseBtn(tab);
+    setStatus("Done ✓","green");
+    setTimeout(()=>setStatus("Ready","green"), 2000);
+  }
+}
+
+function buildUserContent(tab, text) {
+  if (S[tab].b64 && S[tab].mime) {
+    return [
+      {type:"image", source:{type:"base64", media_type:S[tab].mime, data:S[tab].b64}},
+      {type:"text",  text},
+    ];
+  }
+  return text;
+}
+
+// ── Pause / Stop ──────────────────────────────────────────────────────────────
+function togglePause(tab) {
+  const btn = document.getElementById(`pauseBtn${C(tab)}`);
+  S[tab].paused = !S[tab].paused;
+  if (S[tab].paused) {
+    btn.textContent = "▶ Resume";
+    btn.classList.add("pause-active");
+    setStatus("Paused","orange");
+  } else {
+    btn.textContent = "⏸ Pause";
+    btn.classList.remove("pause-active");
+    setStatus("Resuming…","green");
+  }
+}
+
+function stopStream(tab) {
+  S[tab].stopped = true;
+  S[tab].paused  = false;
+  if (S[tab].abortCtrl) S[tab].abortCtrl.abort();
+  setStatus("Stopped","orange");
+}
+
+function resetPauseBtn(tab) {
+  const btn = document.getElementById(`pauseBtn${C(tab)}`);
+  btn.textContent = "⏸ Pause";
+  btn.classList.remove("pause-active");
+}
+
+// ── DOM helpers ───────────────────────────────────────────────────────────────
+function addMsg(tab, role, text) {
+  const inner = document.getElementById(`inner${C(tab)}`);
+  const d = document.createElement("div");
+  d.className = `msg ${role}`;
+  d.innerHTML = `
+    <div class="msg-avatar">${role==="user"?"🧑":"🤖"}</div>
+    <div class="msg-wrap">
+      <div class="msg-name">${role==="user"?"You":"Claude"}</div>
+      <div class="bubble">${esc(text)}</div>
+    </div>`;
+  inner.appendChild(d);
+  scrollBot(tab);
+  return d;
+}
+
+function showErr(tab, msg) {
+  const inner = document.getElementById(`inner${C(tab)}`);
+  const d = document.createElement("div");
+  d.className = "err-msg";
+  d.textContent = "⚠ " + msg;
+  inner.appendChild(d);
+  scrollBot(tab);
+}
+
+function scrollBot(tab) {
+  const el = document.getElementById(`chat${C(tab)}`);
+  el.scrollTop = el.scrollHeight;
+}
+
+function esc(s) {
+  return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+}
+
+function setStatus(text, color) {
+  document.getElementById("statusTxt").textContent = text;
+  document.getElementById("statusDot").style.background =
+    color==="green"?"var(--green)":color==="orange"?"var(--orange)":"var(--red)";
+}
+
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+// ── Voice input (Web Speech API) ──────────────────────────────────────────────
+let recog = null, voiceTab = null;
+
+function startVoice(tab) {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { alert("Voice input requires Chrome or Edge browser."); return; }
+  voiceTab = tab;
+  recog = new SR();
+  recog.continuous     = false;
+  recog.interimResults = false;
+
+  recog.onstart = () => {
+    document.getElementById(`mic${C(tab)}`).className = "icon-btn mic-rec";
+    document.getElementById(`mic${C(tab)}`).textContent = "🔴";
+    setStatus("Recording…","red");
+  };
+  recog.onresult = e => {
+    const t = e.results[0][0].transcript;
+    document.getElementById(`input${C(tab)}`).value = t;
+    setStatus(`Heard: ${t.slice(0,40)}${t.length>40?"…":""}`, "green");
+    setTimeout(() => send(tab), 300);
+  };
+  recog.onerror = () => setStatus("Voice error — try again","red");
+  recog.onend = () => {
+    document.getElementById(`mic${C(tab)}`).className = "icon-btn";
+    document.getElementById(`mic${C(tab)}`).textContent = "🎤";
+  };
+  recog.start();
+}
+
+function stopVoice() {
+  if (recog) {
+    recog.stop();
+    if (voiceTab) {
+      document.getElementById(`mic${C(voiceTab)}`).className = "icon-btn mic-proc";
+      document.getElementById(`mic${C(voiceTab)}`).textContent = "⏳";
+      setStatus("Processing…","orange");
+    }
+    recog = null;
+  }
+}
+</script>
+</body>
+</html>
